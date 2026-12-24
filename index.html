@@ -1,1420 +1,179 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PRMX.in — Ujan Chakraborty | Software, Systems & Engineering Lab</title>
-  <meta name="description" content="Personal lab & portfolio of Ujan Chakraborty (PRMX). Systems engineering, media pipelines, automated bots, reverse APIs, and experimental software.">
-  <meta name="keywords" content="Ujan Chakraborty, PRMX, PRMX.in, software engineer, developer portfolio, systems programming, automation, Python, DeskGlide, FlyOverhead">
-  <meta name="author" content="Ujan Chakraborty">
-  <link rel="canonical" href=https://ujanchakraborty.github.io/">
-
-  <!-- Open Graph / Meta -->
-  <meta property="og:type" content="website">
-  <meta property="og:url" content=https://ujanchakraborty.github.io/">
-  <meta property="og:title" content="PRMX.in — Ujan Chakraborty | Software, Systems & Tools">
-  <meta property="og:description" content="Building high-throughput tools, automation engines, stream pipelines, and experimental software.">
-  <meta property="og:site_name" content="PRMX.in">
-
-  <!-- Twitter Meta -->
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="PRMX.in — Ujan Chakraborty">
-  <meta name="twitter:description" content="Personal software lab & portfolio of Ujan Chakraborty. Systems, bots, video pipelines, and bespoke tools.">
-
-  <!-- Favicon / Fonts -->
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22 font-family=%22monospace%22 font-weight=%22bold%22 fill=%22%2310b981%22>P</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-
-  <style>
-    :root {
-      --bg: #090a0f;
-      --bg-panel: #11131a;
-      --bg-card: #141722;
-      --bg-card-hover: #191e2e;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-bright: rgba(255, 255, 255, 0.16);
-      --emerald: #10b981;
-      --emerald-glow: rgba(16, 185, 129, 0.25);
-      --cyan: #06b6d4;
-      --amber: #f59e0b;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --text-dim: #64748b;
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
-      --radius-sm: 6px;
-      --radius-md: 12px;
-      --radius-lg: 18px;
-      --transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
-
-    html {
-      scroll-behavior: smooth;
-      background-color: var(--bg);
-      color: var(--text-main);
-      font-family: var(--font-sans);
-      font-size: 16px;
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    body {
-      background-color: var(--bg);
-      background-image: 
-        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16, 185, 129, 0.12), transparent),
-        radial-gradient(circle at 85% 30%, rgba(6, 182, 212, 0.06), transparent 50%),
-        radial-gradient(circle at 15% 70%, rgba(245, 158, 11, 0.04), transparent 45%);
-      min-height: 100vh;
-      overflow-x: hidden;
-      position: relative;
-    }
-
-    /* Ambient background grid */
-    .grid-bg {
-      position: fixed;
-      inset: 0;
-      background-image: 
-        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-      background-size: 40px 40px;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* Common layout */
-    .container {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 0 24px;
-      position: relative;
-      z-index: 1;
-    }
-
-    /* Navigation */
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(9, 10, 15, 0.82);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .nav-inner {
-      height: 70px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      text-decoration: none;
-      color: var(--text-main);
-    }
-
-    .brand-logo {
-      width: 32px;
-      height: 32px;
-      background: linear-gradient(135deg, #10b981, #06b6d4);
-      border-radius: var(--radius-sm);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--font-mono);
-      font-weight: 800;
-      font-size: 14px;
-      color: #090a0f;
-      box-shadow: 0 0 16px var(--emerald-glow);
-    }
-
-    .brand-text {
-      font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 15px;
-      letter-spacing: -0.02em;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .brand-tag {
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: rgba(16, 185, 129, 0.12);
-      color: var(--emerald);
-      border: 1px solid rgba(16, 185, 129, 0.25);
-      letter-spacing: 0.05em;
-    }
-
-    nav {
-      display: flex;
-      align-items: center;
-      gap: 28px;
-    }
-
-    nav a {
-      color: var(--text-muted);
-      text-decoration: none;
-      font-size: 14px;
-      font-weight: 500;
-      transition: var(--transition);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    nav a:hover {
-      color: var(--text-main);
-    }
-
-    .nav-cta {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border-bright);
-      color: var(--text-main);
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: var(--transition);
-      cursor: pointer;
-      text-decoration: none;
-    }
-
-    .nav-cta:hover {
-      background: var(--text-main);
-      color: var(--bg);
-      box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 8px var(--emerald);
-      display: inline-block;
-      animation: pulse 2.5s infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.5; transform: scale(0.9); }
-    }
-
-    /* Mobile Nav Toggle */
-    .menu-btn {
-      display: none;
-      background: none;
-      border: none;
-      color: var(--text-main);
-      font-size: 22px;
-      cursor: pointer;
-    }
-
-    /* Hero Section */
-    .hero {
-      padding: 90px 0 60px;
-    }
-
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 6px 14px;
-      background: rgba(16, 185, 129, 0.08);
-      border: 1px solid rgba(16, 185, 129, 0.22);
-      border-radius: 999px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--emerald);
-      margin-bottom: 24px;
-    }
-
-    .hero-title {
-      font-size: clamp(38px, 6vw, 64px);
-      font-weight: 800;
-      letter-spacing: -0.035em;
-      line-height: 1.1;
-      margin-bottom: 22px;
-      max-width: 960px;
-    }
-
-    .hero-title .gradient-text {
-      background: linear-gradient(135deg, #ffffff 30%, #94a3b8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .hero-title .accent-text {
-      background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .hero-sub {
-      font-size: clamp(17px, 2vw, 20px);
-      color: var(--text-muted);
-      max-width: 780px;
-      margin-bottom: 36px;
-      font-weight: 400;
-      line-height: 1.65;
-    }
-
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 50px;
-    }
-
-    .btn {
-      padding: 12px 24px;
-      border-radius: var(--radius-sm);
-      font-size: 14px;
-      font-weight: 600;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      transition: var(--transition);
-      cursor: pointer;
-      font-family: var(--font-sans);
-    }
-
-    .btn-primary {
-      background: var(--text-main);
-      color: var(--bg);
-      border: 1px solid var(--text-main);
-    }
-
-    .btn-primary:hover {
-      background: #e2e8f0;
-      box-shadow: 0 0 25px rgba(255, 255, 255, 0.25);
-    }
-
-    .btn-secondary {
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-    }
-
-    .btn-secondary:hover {
-      background: var(--bg-card-hover);
-      border-color: var(--border-bright);
-    }
-
-    .btn-mono {
-      font-family: var(--font-mono);
-      font-size: 13px;
-    }
-
-    /* Telemetry Bar */
-    .telemetry-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-      margin-bottom: 60px;
-    }
-
-    .telemetry-card {
-      background: rgba(17, 19, 26, 0.6);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 18px 20px;
-      backdrop-filter: blur(8px);
-      transition: var(--transition);
-    }
-
-    .telemetry-card:hover {
-      border-color: var(--border-bright);
-      background: rgba(20, 23, 34, 0.8);
-    }
-
-    .telemetry-label {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-dim);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .telemetry-val {
-      font-family: var(--font-mono);
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text-main);
-    }
-
-    .telemetry-val.highlight {
-      color: var(--emerald);
-    }
-
-    /* Interactive Terminal Widget */
-    .terminal-section {
-      margin-bottom: 80px;
-    }
-
-    .terminal-box {
-      background: #0d0f17;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-    }
-
-    .terminal-header {
-      background: #141724;
-      padding: 12px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .terminal-dots {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .terminal-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-    }
-
-    .dot-red { background: #ef4444; }
-    .dot-yellow { background: #f59e0b; }
-    .dot-green { background: #10b981; }
-
-    .terminal-tabs {
-      display: flex;
-      gap: 6px;
-    }
-
-    .terminal-tab {
-      background: none;
-      border: none;
-      color: var(--text-dim);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      padding: 6px 14px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      transition: var(--transition);
-    }
-
-    .terminal-tab.active {
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--emerald);
-    }
-
-    .terminal-meta {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-dim);
-    }
-
-    .terminal-body {
-      padding: 22px 24px;
-      font-family: var(--font-mono);
-      font-size: 13px;
-      line-height: 1.7;
-      color: #e2e8f0;
-      overflow-x: auto;
-      max-height: 380px;
-    }
-
-    .term-code {
-      display: none;
-    }
-
-    .term-code.active {
-      display: block;
-    }
-
-    .t-comm { color: #64748b; }
-    .t-kw { color: #f43f5e; font-weight: 600; }
-    .t-fn { color: #38bdf8; }
-    .t-str { color: #34d399; }
-    .t-num { color: #fbbf24; }
-    .t-dim { color: #94a3b8; }
-
-    /* Section Headings */
-    .section-header {
-      margin-bottom: 40px;
-    }
-
-    .section-tag {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--emerald);
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      margin-bottom: 8px;
-      display: block;
-    }
-
-    .section-title {
-      font-size: clamp(28px, 4vw, 40px);
-      font-weight: 700;
-      letter-spacing: -0.025em;
-      color: var(--text-main);
-    }
-
-    .section-desc {
-      color: var(--text-muted);
-      font-size: 16px;
-      max-width: 650px;
-      margin-top: 8px;
-    }
-
-    /* Projects Grid */
-    .projects-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 22px;
-      margin-bottom: 80px;
-    }
-
-    .project-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 28px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: var(--transition);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .project-card::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.4), transparent);
-      opacity: 0;
-      transition: var(--transition);
-    }
-
-    .project-card:hover {
-      border-color: rgba(16, 185, 129, 0.35);
-      background: var(--bg-card-hover);
-      transform: translateY(-3px);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
-    }
-
-    .project-card:hover::before {
-      opacity: 1;
-    }
-
-    .project-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-    }
-
-    .project-badge {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      padding: 4px 8px;
-      border-radius: 4px;
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--cyan);
-      border: 1px solid rgba(6, 182, 212, 0.2);
-    }
-
-    .project-icon {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      color: var(--text-dim);
-    }
-
-    .project-title {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.015em;
-      margin-bottom: 10px;
-      color: var(--text-main);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .project-title a {
-      color: inherit;
-      text-decoration: none;
-    }
-
-    .project-desc {
-      color: var(--text-muted);
-      font-size: 14px;
-      line-height: 1.6;
-      margin-bottom: 22px;
-      flex-grow: 1;
-    }
-
-    .project-stack {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: auto;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-    }
-
-    .stack-tag {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-dim);
-      background: rgba(255, 255, 255, 0.03);
-      padding: 3px 8px;
-      border-radius: 4px;
-    }
-
-    /* Stack / Capabilities */
-    .capabilities-section {
-      margin-bottom: 80px;
-    }
-
-    .capabilities-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 18px;
-    }
-
-    .capability-card {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 24px;
-    }
-
-    .capability-title {
-      font-family: var(--font-mono);
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--emerald);
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .capability-list {
-      list-style: none;
-    }
-
-    .capability-list li {
-      font-size: 13.5px;
-      color: var(--text-muted);
-      margin-bottom: 10px;
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-    }
-
-    .capability-list li::before {
-      content: '›';
-      color: var(--text-dim);
-      font-family: var(--font-mono);
-      font-weight: bold;
-    }
-
-    /* Writing / Field Notes */
-    .notes-section {
-      margin-bottom: 80px;
-    }
-
-    .note-row {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 20px 24px;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-      transition: var(--transition);
-      text-decoration: none;
-      color: inherit;
-    }
-
-    .note-row:hover {
-      border-color: var(--border-bright);
-      background: var(--bg-card);
-      transform: translateX(4px);
-    }
-
-    .note-info {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-    }
-
-    .note-num {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--emerald);
-      width: 28px;
-    }
-
-    .note-title {
-      font-size: 15.5px;
-      font-weight: 600;
-      color: var(--text-main);
-    }
-
-    .note-date {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text-dim);
-      white-space: nowrap;
-    }
-
-    /* Contact Banner */
-    .contact-card {
-      background: linear-gradient(135deg, rgba(17, 19, 26, 0.95), rgba(20, 23, 34, 0.95));
-      border: 1px solid var(--border-bright);
-      border-radius: var(--radius-lg);
-      padding: 48px;
-      text-align: center;
-      margin-bottom: 90px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .contact-card::before {
-      content: '';
-      position: absolute;
-      top: -50%;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 400px;
-      height: 300px;
-      background: radial-gradient(circle, rgba(16, 185, 129, 0.15), transparent 70%);
-      pointer-events: none;
-    }
-
-    .contact-title {
-      font-size: clamp(26px, 3.5vw, 36px);
-      font-weight: 700;
-      margin-bottom: 14px;
-      letter-spacing: -0.02em;
-    }
-
-    .contact-desc {
-      color: var(--text-muted);
-      font-size: 16px;
-      max-width: 580px;
-      margin: 0 auto 30px;
-    }
-
-    .contact-btns {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 14px;
-    }
-
-    .copy-pill {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border-bright);
-      color: var(--text-main);
-      padding: 12px 22px;
-      border-radius: var(--radius-sm);
-      font-family: var(--font-mono);
-      font-size: 13px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      transition: var(--transition);
-    }
-
-    .copy-pill:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: var(--emerald);
-    }
-
-    /* Footer */
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 40px 0;
-      background: rgba(9, 10, 15, 0.9);
-    }
-
-    .footer-inner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-      font-size: 13px;
-      color: var(--text-dim);
-    }
-
-    .footer-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .footer-links {
-      display: flex;
-      gap: 20px;
-    }
-
-    .footer-links a {
-      color: var(--text-muted);
-      text-decoration: none;
-      transition: var(--transition);
-    }
-
-    .footer-links a:hover {
-      color: var(--emerald);
-    }
-
-    /* Toast Notification */
-    #toast {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background: #141724;
-      border: 1px solid var(--emerald);
-      color: var(--text-main);
-      padding: 12px 20px;
-      border-radius: var(--radius-sm);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
-      transform: translateY(100px);
-      opacity: 0;
-      transition: var(--transition);
-      z-index: 100;
-    }
-
-    #toast.show {
-      transform: translateY(0);
-      opacity: 1;
-    }
-
-    /* Mobile Menu (Hidden on desktop) */
-    .mobile-menu {
-      display: none;
-    }
-
-    .nav-link {
-      color: var(--text-muted);
-      text-decoration: none;
-      font-size: 15px;
-      font-weight: 500;
-      padding: 8px 0;
-      transition: var(--transition);
-      display: block;
-    }
-
-    .nav-link:hover {
-      color: var(--emerald);
-    }
-
-    /* Responsive */
-    @media (max-width: 820px) {
-      nav {
-        display: none;
-      }
-
-      .menu-btn {
-        display: block;
-      }
-
-      .mobile-menu {
-        display: none;
-        position: absolute;
-        top: 70px;
-        left: 0;
-        right: 0;
-        background: #0d0f17;
-        border-bottom: 1px solid var(--border);
-        padding: 20px 24px;
-        flex-direction: column;
-        gap: 16px;
-      }
-
-      .mobile-menu.open {
-        display: flex;
-      }
-
-      .hero {
-        padding: 60px 0 40px;
-      }
-
-      .contact-card {
-        padding: 32px 20px;
-      }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ujan Chakraborty</title>
+<meta name="description" content="Ujan Chakraborty does everything: software, video, live streams, news and bots, scaled up with AI.">
+<link rel="canonical" href="https://ujan.is-a.dev/">
+<meta name="theme-color" content="#ffd60a">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ujan.is-a.dev/">
+<meta property="og:title" content="Ujan Chakraborty">
+<meta property="og:description" content="I do everything. Software, video, live streams, news and bots, scaled up with AI.">
+<meta property="og:image" content="https://ujan.is-a.dev/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('js')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Ujan Chakraborty","url":"https://ujan.is-a.dev/","sameAs":["https://github.com/ujanchakraborty"]}</script>
 </head>
 <body>
+<a class="skip" href="#work">Skip to work</a>
 
-  <div class="grid-bg"></div>
+<header class="head">
+  <a href="#top">Ujan<span class="last">&nbsp;Chakraborty</span></a>
+  <nav aria-label="Main">
+    <a href="#work">Work</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
 
-  <!-- Header -->
-  <header>
-    <div class="container nav-inner">
-      <a href="#" class="brand">
-        <div class="brand-logo">P</div>
-        <div class="brand-text">
-          PRMX.IN
-          <span class="brand-tag">SYS.LAB</span>
-        </div>
-      </a>
-
-      <nav>
-        <a href="#about">About</a>
-        <a href="#projects">Projects</a>
-        <a href="#terminal">Terminal</a>
-        <a href="#capabilities">Stack</a>
-        <a href="#notes">Field Notes</a>
-        <a href="#contact" class="nav-cta">
-          <span class="status-dot"></span>
-          Connect
-        </a>
-      </nav>
-
-      <button class="menu-btn" id="menuToggle" aria-label="Toggle Menu">☰</button>
-    </div>
-
-    <!-- Mobile Nav -->
-    <div class="mobile-menu" id="mobileMenu">
-      <a href="#about" class="nav-link">About</a>
-      <a href="#projects" class="nav-link">Projects</a>
-      <a href="#terminal" class="nav-link">Terminal</a>
-      <a href="#capabilities" class="nav-link">Stack</a>
-      <a href="#notes" class="nav-link">Field Notes</a>
-      <a href="#contact" class="nav-link">Contact</a>
-    </div>
-  </header>
-
-  <main class="container">
-    <!-- Hero Section -->
-    <section class="hero" id="about">
-      <div class="hero-badge">
-        <span class="status-dot"></span>
-        <span>PRMX.IN // SYSTEMS & TOOLS LAB</span>
-      </div>
-
-      <h1 class="hero-title">
-        <span class="gradient-text">Ujan Chakraborty.</span><br>
-        <span class="accent-text">Software builder, systems hacker,</span>
-        <span class="gradient-text"> and toolmaker.</span>
-      </h1>
-
-      <p class="hero-sub">
-        I spend my time deep in code—building high-throughput media pipelines, reverse-engineering real-time APIs, automating news intelligence, and building lightweight software that solves tangible friction.
-      </p>
-
-      <div class="hero-actions">
-        <a href="#projects" class="btn btn-primary">
-          Explore Systems & Projects ↓
-        </a>
-        <a href="https://github.com/ujanchakraborty" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-mono">
-          <span>GitHub: @ujanchakraborty</span> ↗
-        </a>
-        <button class="btn btn-secondary btn-mono" onclick="copyContact()">
-          <span>Copy Email</span>
-        </button>
-      </div>
-
-      <!-- Live Telemetry Grid -->
-      <div class="telemetry-grid">
-        <div class="telemetry-card">
-          <div class="telemetry-label">Status Node</div>
-          <div class="telemetry-val highlight">● Active • Deployed</div>
-        </div>
-        <div class="telemetry-card">
-          <div class="telemetry-label">Core Specialization</div>
-          <div class="telemetry-val">Automation & Telemetry</div>
-        </div>
-        <div class="telemetry-card">
-          <div class="telemetry-label">Primary Languages</div>
-          <div class="telemetry-val">Python / Go / C++ / TS</div>
-        </div>
-        <div class="telemetry-card">
-          <div class="telemetry-label">Cloudflare Edge</div>
-          <div class="telemetry-val highlight">PRMX.in (Live)</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Interactive Code / System Terminal -->
-    <section class="terminal-section" id="terminal">
-      <div class="terminal-box">
-        <div class="terminal-header">
-          <div class="terminal-dots">
-            <span class="terminal-dot dot-red"></span>
-            <span class="terminal-dot dot-yellow"></span>
-            <span class="terminal-dot dot-green"></span>
-          </div>
-
-          <div class="terminal-tabs">
-            <button class="terminal-tab active" onclick="switchTab(0)">flyoverhead.py</button>
-            <button class="terminal-tab" onclick="switchTab(1)">stream_dvr.sh</button>
-            <button class="terminal-tab" onclick="switchTab(2)">minutes_agent.ts</button>
-          </div>
-
-          <div class="terminal-meta">PRMX // RUNTIME PREVIEW</div>
-        </div>
-
-        <div class="terminal-body">
-          <!-- Tab 0: FlyOverhead -->
-          <pre class="term-code active" id="code-0"><code><span class="t-comm"># FlyOverhead — High-precision ADS-B flight overhead tracking with predictive acoustics</span>
-<span class="t-kw">import</span> math, time
-<span class="t-kw">from</span> telemetry <span class="t-kw">import</span> ADSBReceiver, TelegramNotifier
-
-<span class="t-kw">class</span> <span class="t-fn">OverheadVectorEngine</span>:
-    <span class="t-kw">def</span> <span class="t-fn">__init__</span>(self, observer_lat=<span class="t-num">22.5726</span>, observer_lon=<span class="t-num">88.3639</span>, observer_alt=<span class="t-num">9.0</span>):
-        self.coords = (observer_lat, observer_lon, observer_alt)
-        self.speed_of_sound = <span class="t-num">343.0</span>  <span class="t-comm"># m/s at 20°C sea level</span>
-
-    <span class="t-kw">def</span> <span class="t-fn">compute_slant_and_lag</span>(self, target_lat, target_lon, alt_baro, ground_speed_kts):
-        <span class="t-comm"># 3D spherical trigonometry + altitude vector</span>
-        d_ground = self.haversine(self.coords[<span class="t-num">0</span>], self.coords[<span class="t-num">1</span>], target_lat, target_lon)
-        alt_meters = alt_baro * <span class="t-num">0.3048</span>
-        slant_range = math.sqrt(d_ground**<span class="t-num">2</span> + alt_meters**<span class="t-num">2</span>)
-        
-        <span class="t-comm"># Acoustic delay: time for sound to reach ground observer</span>
-        acoustic_lag_sec = slant_range / self.speed_of_sound
-        return {
-            <span class="t-str">"slant_range_km"</span>: round(slant_range / <span class="t-num">1000</span>, <span class="t-num">2</span>),
-            <span class="t-str">"acoustic_delay"</span>: f<span class="t-str">"{acoustic_lag_sec:.1f}s"</span>,
-            <span class="t-str">"alert_window"</span>: <span class="t-str">"T-60s PREDICTIVE DISPATCH"</span>
-        }
-</code></pre>
-
-          <!-- Tab 1: StreamDVR -->
-          <pre class="term-code" id="code-1"><code><span class="t-comm">#!/usr/bin/env bash</span>
-<span class="t-comm"># StreamDVR & ClipDeck: Zero-copy ring-buffer stream segmenter</span>
-STREAM_URL=<span class="t-str">"$1"</span>
-BUFFER_DIR=<span class="t-str">"/var/run/prmx/ring_buffer"</span>
-CLIP_WINDOW=<span class="t-num">60</span>
-
-<span class="t-kw">echo</span> <span class="t-str">"[PRMX-DVR] Initializing circular segmenter for $STREAM_URL..."</span>
-
-ffmpeg -hide_banner -loglevel error \
-  -i <span class="t-str">"$STREAM_URL"</span> \
-  -c copy \
-  -f segment \
-  -segment_time <span class="t-num">5</span> \
-  -segment_wrap <span class="t-num">12</span> \
-  -reset_timestamps <span class="t-num">1</span> \
-  <span class="t-str">"$BUFFER_DIR/seg_%02d.ts"</span> &
-
-<span class="t-comm"># Instant trigger hook on keypress</span>
-<span class="t-fn">capture_clip</span>() {
-    <span class="t-kw">local</span> OUT_FILE=<span class="t-str">"clips/clip_$(date +%s).mp4"</span>
-    ffmpeg -y -f concat -safe <span class="t-num">0</span> -i <span class="t-str">"$BUFFER_DIR/manifest.txt"</span> -c copy <span class="t-str">"$OUT_FILE"</span>
-    <span class="t-kw">echo</span> <span class="t-str">"[OK] Exported 60s instantaneous clip: $OUT_FILE"</span>
-}
-</code></pre>
-
-          <!-- Tab 2: MINUTES Agent -->
-          <pre class="term-code" id="code-2"><code><span class="t-comm">// MINUTES — Automated Multi-City News Pipeline</span>
-<span class="t-kw">import</span> { LLMFilter, CardRenderer, TelegramChannel } <span class="t-kw">from</span> <span class="t-str">'@prmx/engine'</span>;
-
-<span class="t-kw">const</span> CITIES = [<span class="t-str">'Kolkata'</span>, <span class="t-str">'Mumbai'</span>, <span class="t-str">'Delhi'</span>, <span class="t-str">'Varanasi'</span>, <span class="t-str">'Amravati'</span>];
-
-<span class="t-kw">export async function</span> <span class="t-fn">runNewsTriage</span>(rawArticle: <span class="t-dim">RawFeedItem</span>) {
-  <span class="t-kw">const</span> verdict = <span class="t-kw">await</span> LLMFilter.evaluate({
-    content: rawArticle.body,
-    criteria: [<span class="t-str">'high_civic_impact'</span>, <span class="t-str">'non_clickbait'</span>, <span class="t-str">'verified_source'</span>]
-  });
-
-  <span class="t-kw">if</span> (verdict.publish) {
-    <span class="t-kw">const</span> graphicCard = <span class="t-kw">await</span> CardRenderer.buildBadgeCard({
-      title: verdict.cleanHeadline,
-      city: rawArticle.city,
-      theme: <span class="t-str">'prmx-dark-modern'</span>
-    });
-
-    <span class="t-kw">await</span> TelegramChannel.dispatch(rawArticle.city, {
-      photo: graphicCard.buffer,
-      caption: verdict.telegramFormattedMarkdown
-    });
-  }
-}
-</code></pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- Selected Projects -->
-    <section class="projects-section" id="projects">
-      <div class="section-header">
-        <span class="section-tag">// Systems & Software</span>
-        <h2 class="section-title">Selected Projects & Tools</h2>
-        <p class="section-desc">
-          A selection of tools, automation backends, and standalone projects built to solve specific challenges with speed and precision.
-        </p>
-      </div>
-
-      <div class="projects-grid">
-        <!-- Project 1 -->
-        <div class="project-card">
-          <div>
-            <div class="project-meta">
-              <span class="project-badge">Aviation / Math</span>
-              <span class="project-icon">#01</span>
-            </div>
-            <h3 class="project-title">
-              <a href="https://github.com/ujanchakraborty/flyoverhead" target="_blank" rel="noopener noreferrer">FlyOverhead</a>
-            </h3>
-            <p class="project-desc">
-              High-precision ADS-B flight overhead tracking with a 1-minute predictive Telegram alert. Calculates 3D slant range, elevation angles, and acoustic lag so you hear the aircraft right as the notification arrives.
-            </p>
-          </div>
-          <div class="project-stack">
-            <span class="stack-tag">Python</span>
-            <span class="stack-tag">ADS-B Protocol</span>
-            <span class="stack-tag">Acoustics Math</span>
-            <span class="stack-tag">Telegram Bot</span>
-          </div>
-        </div>
-
-        <!-- Project 2 -->
-        <div class="project-card">
-          <div>
-            <div class="project-meta">
-              <span class="project-badge">Systems / Networking</span>
-              <span class="project-icon">#02</span>
-            </div>
-            <h3 class="project-title">
-              <a href="https://github.com/ujanchakraborty/DeskGlide" target="_blank" rel="noopener noreferrer">DeskGlide</a>
-            </h3>
-            <p class="project-desc">
-              Cross-machine input and clipboard multiplexer. Extended 2MB buffer, custom screenshot snipping pipeline, and zero-latency Wi-Fi / Ethernet dual-homed sync across workstations.
-            </p>
-          </div>
-          <div class="project-stack">
-            <span class="stack-tag">C++</span>
-            <span class="stack-tag">WinAPI Hooks</span>
-            <span class="stack-tag">Sockets</span>
-            <span class="stack-tag">Cross-Platform</span>
-          </div>
-        </div>
-
-        <!-- Project 3 -->
-        <div class="project-card">
-          <div>
-            <div class="project-meta">
-              <span class="project-badge">AI / Publishing</span>
-              <span class="project-icon">#03</span>
-            </div>
-            <h3 class="project-title">
-              <a href="https://github.com/ujanchakraborty/minutes" target="_blank" rel="noopener noreferrer">MINUTES News Engine</a>
-            </h3>
-            <p class="project-desc">
-              Automated multi-city news intelligence engine covering 5 Indian cities. Scrapes verified local feeds, performs LLM deduplication and classification, renders branded visual cards, and pushes updates via Telegram.
-            </p>
-          </div>
-          <div class="project-stack">
-            <span class="stack-tag">Node.js</span>
-            <span class="stack-tag">Gemini API</span>
-            <span class="stack-tag">Canvas / Graphics</span>
-            <span class="stack-tag">Automated Dispatch</span>
-          </div>
-        </div>
-
-        <!-- Project 4 -->
-        <div class="project-card">
-          <div>
-            <div class="project-meta">
-              <span class="project-badge">Media Engineering</span>
-              <span class="project-icon">#04</span>
-            </div>
-            <h3 class="project-title">StreamDVR & ClipDeck</h3>
-            <p class="project-desc">
-              Continuous 24-hour stream recording daemon with circular memory ring buffers. Allows retroactive 60-second clip extraction on hotkeys without re-encoding overhead or dropped frames.
-            </p>
-          </div>
-          <div class="project-stack">
-            <span class="stack-tag">FFmpeg</span>
-            <span class="stack-tag">Bash / Daemon</span>
-            <span class="stack-tag">Ring Buffers</span>
-            <span class="stack-tag">HLS / RTMP</span>
-          </div>
-        </div>
-
-        <!-- Project 5 -->
-        <div class="project-card">
-          <div>
-            <div class="project-meta">
-              <span class="project-badge">Edge / Infrastructure</span>
-              <span class="project-icon">#05</span>
-            </div>
-            <h3 class="project-title">PRMX API Gateways</h3>
-            <p class="project-desc">
-              Low-latency unified API router and caching proxy aggregating Gemini, DeepSeek, and open models. Features automated rate-limit smoothing, error failover, and request instrumentation.
-            </p>
-          </div>
-          <div class="project-stack">
-            <span class="stack-tag">Cloudflare Workers</span>
-            <span class="stack-tag">TypeScript</span>
-            <span class="stack-tag">Edge Caching</span>
-            <span class="stack-tag">REST Proxies</span>
-          </div>
-        </div>
-
-        <!-- Project 6 -->
-        <div class="project-card">
-          <div>
-            <div class="project-meta">
-              <span class="project-badge">Video Pipeline</span>
-              <span class="project-icon">#06</span>
-            </div>
-            <h3 class="project-title">PRMX Clipping Engine</h3>
-            <p class="project-desc">
-              Automated media processing pipeline for rapid video slicing, speech transcription synchronization, aspect ratio transformation, and high-throughput content export.
-            </p>
-          </div>
-          <div class="project-stack">
-            <span class="stack-tag">Python</span>
-            <span class="stack-tag">Whisper AI</span>
-            <span class="stack-tag">Video Pipelines</span>
-            <span class="stack-tag">Automation</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Capabilities / Tech Stack -->
-    <section class="capabilities-section" id="capabilities">
-      <div class="section-header">
-        <span class="section-tag">// Architecture & Tooling</span>
-        <h2 class="section-title">Core Stack & Focus Areas</h2>
-        <p class="section-desc">
-          Technological domains and tools I work with daily to engineer resilient, self-contained systems.
-        </p>
-      </div>
-
-      <div class="capabilities-grid">
-        <div class="capability-card">
-          <div class="capability-title">01. Systems & Languages</div>
-          <ul class="capability-list">
-            <li><strong>Python</strong> — Daemons, scrapers, data pipelines</li>
-            <li><strong>Go & C++</strong> — High-speed networking, hooks</li>
-            <li><strong>TypeScript / JS</strong> — Node backends & web apps</li>
-            <li><strong>Bash & PowerShell</strong> — OS orchestration</li>
-            <li><strong>SQL & SQLite</strong> — Local transactional stores</li>
-          </ul>
-        </div>
-
-        <div class="capability-card">
-          <div class="capability-title">02. Media & Protocols</div>
-          <ul class="capability-list">
-            <li><strong>FFmpeg</strong> — Hardware acceleration, transcoding</li>
-            <li><strong>ADS-B / Telemetry</strong> — Radio telemetry tracking</li>
-            <li><strong>WebSockets & Sockets</strong> — Real-time event streams</li>
-            <li><strong>HLS, RTSP & RTMP</strong> — Live stream ingestion</li>
-            <li><strong>Zero-copy Buffering</strong> — Ring storage loops</li>
-          </ul>
-        </div>
-
-        <div class="capability-card">
-          <div class="capability-title">03. Edge & Cloud Infra</div>
-          <ul class="capability-list">
-            <li><strong>Cloudflare</strong> — Pages, Workers, DNS, Edge KV</li>
-            <li><strong>Docker & Daemons</strong> — Containerized background tasks</li>
-            <li><strong>Telegram Bot API</strong> — Webhook & polling architectures</li>
-            <li><strong>Reverse Proxies</strong> — Load balancing & routing</li>
-            <li><strong>Local-first Architecture</strong> — Zero SaaS bloat</li>
-          </ul>
-        </div>
-
-        <div class="capability-card">
-          <div class="capability-title">04. Engineering Ethos</div>
-          <ul class="capability-list">
-            <li><strong>Speed over bloat</strong> — Minimal runtime dependencies</li>
-            <li><strong>Resilience</strong> — Programs that heal from restarts</li>
-            <li><strong>Functional simplicity</strong> — Direct solutions to problems</li>
-            <li><strong>Fast feedback loops</strong> — Build, test, deploy immediately</li>
-            <li><strong>Radical autonomy</strong> — Own the entire pipeline</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- Field Notes / Mini-Articles -->
-    <section class="notes-section" id="notes">
-      <div class="section-header">
-        <span class="section-tag">// Field Notes</span>
-        <h2 class="section-title">Thoughts & Engineering Logs</h2>
-        <p class="section-desc">
-          Short logs and takeaways from building tools in the wild.
-        </p>
-      </div>
-
-      <div class="notes-list">
-        <div class="note-row">
-          <div class="note-info">
-            <span class="note-num">01</span>
-            <div>
-              <div class="note-title">Calculating acoustic lag: alerting an observer before overhead jet roar arrives</div>
-              <div style="font-size: 13px; color: var(--text-dim); margin-top: 3px;">
-                Combining barometric altitude, 3D slant vectors, and temperature-adjusted sound speed for precise notification timing.
-              </div>
+<main>
+  <section class="stage" id="top" data-on="light">
+    <div class="pin">
+      <div class="hero">
+        <div class="hero-top">
+          <h1 aria-label="I do everything."><span class="ido" aria-hidden="true">I do</span></h1>
+          <div class="hero-side">
+            <p>I’m Ujan Chakraborty. I build software, cut video, run live streams and publish news. Then I use AI to scale it into something huge.</p>
+            <div class="acts">
+              <a class="btn" href="#work">See the work</a>
+              <a class="btn line" href="#contact">Give me work</a>
             </div>
           </div>
-          <span class="note-date">Telemetry Log</span>
         </div>
-
-        <div class="note-row">
-          <div class="note-info">
-            <span class="note-num">02</span>
-            <div>
-              <div class="note-title">Why local-first automation beats multi-tier cloud clusters for solo tools</div>
-              <div style="font-size: 13px; color: var(--text-dim); margin-top: 3px;">
-                How a simple loop on a mini-PC outperforms complex cloud queues in cost, latency, and operational peace of mind.
-              </div>
-            </div>
-          </div>
-          <span class="note-date">Systems Architecture</span>
-        </div>
-
-        <div class="note-row">
-          <div class="note-info">
-            <span class="note-num">03</span>
-            <div>
-              <div class="note-title">Zero-copy segment wrapping with FFmpeg for instant retrospective stream clipping</div>
-              <div style="font-size: 13px; color: var(--text-dim); margin-top: 3px;">
-                Leveraging keyframe-aligned ring buffers to export clips in under 200 milliseconds.
-              </div>
-            </div>
-          </div>
-          <span class="note-date">Media Engineering</span>
-        </div>
+        <div class="big" aria-hidden="true"><span class="word" id="everything">everything<b class="dot"></b></span></div>
       </div>
-    </section>
-
-    <!-- Contact & Connect -->
-    <section class="contact-section" id="contact">
-      <div class="contact-card">
-        <h2 class="contact-title">Let's build something sharp.</h2>
-        <p class="contact-desc">
-          Whether you want to discuss a custom automation, stream pipeline, software project, or collaborate on experimental tooling—get in touch.
-        </p>
-
-        <div class="contact-btns">
-          <button class="copy-pill" onclick="copyContact()">
-            <span class="status-dot"></span>
-            <span>ujanchakrabortyyy@gmail.com</span>
-            <span style="color: var(--emerald); font-size: 11px;">[Click to Copy]</span>
-          </button>
-          <a href="https://github.com/ujanchakraborty" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-mono">
-            GitHub: ujanchakraborty ↗
-          </a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Footer -->
-  <footer>
-    <div class="container footer-inner">
-      <div class="footer-left">
-        <span>© 2026 PRMX.in • Engineered by Ujan Chakraborty</span>
-      </div>
-      <div class="footer-links">
-        <a href="https://github.com/ujanchakraborty" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="mailto:ujanchakrabortyyy@gmail.com">Email</a>
-        <a href="#about">Back to Top ↑</a>
+      <canvas id="swarm" aria-hidden="true"></canvas>
+      <div class="caps">
+        <p class="cap">One person.</p>
+        <p class="cap">Plus AI.</p>
+        <p class="cap">A flight tracker.</p>
+        <p class="cap">A newsroom.</p>
+        <p class="cap">A clip factory.</p>
+        <p class="cap">One mouse, two PCs.</p>
+        <p class="cap">A <span>year-long</span> stream.</p>
       </div>
     </div>
-  </footer>
+  </section>
 
-  <!-- Toast Element -->
-  <div id="toast">✓ Email copied to clipboard</div>
+  <section id="work" data-on="light" class="lead">
+    <h2>Here’s some of it.</h2>
+  </section>
 
-  <script>
-    // Tab switching for terminal
-    function switchTab(index) {
-      const tabs = document.querySelectorAll('.terminal-tab');
-      const codes = document.querySelectorAll('.term-code');
-      
-      tabs.forEach((tab, i) => {
-        tab.classList.toggle('active', i === index);
-      });
-      
-      codes.forEach((code, i) => {
-        code.classList.toggle('active', i === index);
-      });
-    }
+  <div class="stack">
+    <article class="panel fly" data-on="light">
+      <div>
+        <h3>FlyOverhead</h3>
+        <p>Messages you one minute before a plane passes over your head, so you have time to walk outside and look up.</p>
+        <ul>
+          <li>Watches 120 km of sky around you</li>
+          <li>Recalculates every flight path every 6 seconds</li>
+          <li>Works out when the sound will reach you</li>
+        </ul>
+      </div>
+      <div class="scene" data-scene="fly"></div>
+    </article>
 
-    // Copy Email to clipboard with toast
-    function copyContact() {
-      const email = 'ujanchakrabortyyy@gmail.com';
-      navigator.clipboard.writeText(email).then(() => {
-        const toast = document.getElementById('toast');
-        toast.classList.add('show');
-        setTimeout(() => {
-          toast.classList.remove('show');
-        }, 2600);
-      }).catch(err => {
-        window.location.href = 'mailto:' + email;
-      });
-    }
+    <article class="panel min" data-on="light">
+      <div>
+        <h3>Minutes</h3>
+        <p>Local news for five Indian cities, with no newsroom. It reads the feeds, drops the noise, writes the summary, designs the card and posts it to Telegram.</p>
+        <ul>
+          <li>Kolkata, Mumbai, Delhi, Varanasi, Amravati</li>
+          <li>AI filters the stories and writes the headlines</li>
+          <li>Every card is drawn by code</li>
+        </ul>
+      </div>
+      <div class="scene" data-scene="minutes"></div>
+    </article>
 
-    // Mobile menu toggle
-    const menuToggle = document.getElementById('menuToggle');
-    const mobileMenu = document.getElementById('mobileMenu');
-    if (menuToggle && mobileMenu) {
-      menuToggle.addEventListener('click', () => {
-        mobileMenu.classList.toggle('open');
-      });
+    <article class="panel clip" data-on="light">
+      <div>
+        <h3>PRMX Clips</h3>
+        <p>Paste a long video or a live stream. It finds the moments worth watching, cuts them vertical and captions every word.</p>
+        <ul>
+          <li>Takes YouTube, Twitch, Kick or your own file</li>
+          <li>Clips a stream while it is still live</li>
+          <li>Can post to YouTube, Instagram and TikTok</li>
+        </ul>
+      </div>
+      <div class="scene" data-scene="clips"></div>
+    </article>
 
-      document.querySelectorAll('.nav-link').forEach(link => {
-        link.addEventListener('click', () => {
-          mobileMenu.classList.remove('open');
-        });
-      });
-    }
-  </script>
+    <article class="panel desk" data-on="light">
+      <div>
+        <h3>DeskGlide</h3>
+        <p>One mouse and keyboard for two PCs. Slide off the edge of one screen and you’re on the other, with whatever you copied.</p>
+        <ul>
+          <li>Carries 2 MB of text without choking</li>
+          <li>Snip on one PC, paste on the other</li>
+          <li>C++ and Qt, built on the open-source Deskflow</li>
+        </ul>
+      </div>
+      <div class="scene" data-scene="desk"></div>
+    </article>
+
+    <article class="panel dvr" data-on="dark">
+      <div>
+        <h3>Buffer DVR</h3>
+        <p>Always holds the last ten minutes of a YouTube live stream, so you can clip a moment after it has already happened.</p>
+        <ul>
+          <li>Cuts to the exact frame</li>
+          <li>Follows you through seeks, pauses and speed changes</li>
+          <li>Checks every clip two ways before saving it</li>
+        </ul>
+      </div>
+      <div class="scene" data-scene="dvr"></div>
+    </article>
+  </div>
+
+  <section class="more" data-on="light">
+    <h2>And some more.</h2>
+    <a class="row" href="https://ujan.is-a.dev/india-crypto-247/">
+      <span class="row-name">India Crypto 24/7</span>
+      <p>A crypto live stream challenge: one stream, 365 days straight, since 1 December 2026.</p>
+      <b id="day">Open the counter</b>
+    </a>
+    <a class="row" href="https://github.com/ujanchakraborty/phone-ip-rotator">
+      <span class="row-name">Phone IP Rotator</span>
+      <p>Turns two or three Android phones into a fresh public IP every 25 seconds, without dropping the connection.</p>
+      <b>View on GitHub</b>
+    </a>
+    <div class="row">
+      <span class="row-name">AI Gateway</span>
+      <p>One address for every AI model. Swap between OpenRouter, Groq, Gemini and Together AI without touching the app.</p>
+      <b>Python</b>
+    </div>
+  </section>
+
+  <section class="skill" id="about" data-on="dark">
+    <h2 id="skill">I can outwork anyone. That’s the only skill.</h2>
+    <p>I don’t have a job title because I don’t stick to one job. If it needs doing, I do it. Then I use AI to make it far bigger than one person should be able to.</p>
+  </section>
+
+  <section class="contact" id="contact" data-on="light">
+    <h2>Got work?<br>Give it to me.</h2>
+    <!-- Put a public email address in data-email to show it here in place of the GitHub link. -->
+    <div id="reach" data-email="">
+      <a class="mail" href="https://github.com/ujanchakraborty" aria-label="Ujan Chakraborty on GitHub"><span class="word" id="mail" aria-hidden="true">github.com/ujanchakraborty</span></a>
+      <div class="acts">
+        <a class="btn" id="write" href="https://github.com/ujanchakraborty">Find me on GitHub</a>
+        <button class="btn line" id="copy" type="button" hidden>Copy the address</button>
+      </div>
+    </div>
+    <footer class="foot">
+      <span>© 2026 Ujan Chakraborty</span>
+      <a class="plain" href="https://github.com/ujanchakraborty">GitHub</a>
+    </footer>
+  </section>
+</main>
+
+<script src="main.js"></script>
 </body>
 </html>
