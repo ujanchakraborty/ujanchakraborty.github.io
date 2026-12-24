@@ -95,7 +95,7 @@
   const px = new Float32Array(N), py = new Float32Array(N), ps = new Float32Array(N), pace = new Float32Array(N);
   for (let i = 0; i < N; i++) pace[i] = 4.5 + Math.random() * 6;
   let W = 0, H = 0, tall = false, rank = null, blocks = [];
-  const BEATS = [[1.05, 1.85], [1.85, 3], [3, 3.9], [3.9, 4.8], [4.8, 5.7], [5.7, 6.6], [6.6, 99]];
+  const BEATS = [[1.05, 1.85], [1.85, 3], [3, 3.9], [3.9, 4.8], [4.8, 5.7], [5.7, 6.6], [6.6, 7.5], [7.5, 99]];
 
   function blockAt(i, level) {
     let a = 0, b = 0;
@@ -110,6 +110,11 @@
 
   const S = 480;
   const shapes = [
+    c => { // candles
+      for (const [x, y, h] of [[8, 316, 104], [108, 232, 128], [208, 266, 84], [308, 128, 150], [408, 48, 168]]) {
+        c.fillRect(x, y, 64, h); c.fillRect(x + 24, y - 38, 16, h + 76);
+      }
+    },
     c => { // aeroplane from above
       c.translate(240, 240); c.rotate(Math.PI / 4); c.translate(-240, -240);
       c.beginPath();
@@ -269,6 +274,136 @@
   const at = (el, x, y, more = '') => el.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) ${more}`);
 
   const scenes = {
+    /* The bot at work: it buys a breakout, trails a stop loss under it, and gets out when the stop is hit. */
+    trade(root) {
+      const M = 160, V = 36, DX = 16.4, TOP = 96, BOT = 470, TAU = 2 * Math.PI / M;
+      const noise = i => { const x = Math.sin((((i % M) + M) % M) * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
+      const price = i => 100 + 9 * Math.sin(i * TAU * 2 + .6) + 6 * Math.sin(i * TAU * 5 + 2) + 3.2 * Math.sin(i * TAU * 13) + 3.4 * (noise(i) - .5);
+      const candle = i => { const o = price(i), c = price(i + 1); return { o, c, h: Math.max(o, c) + noise(i + 40) * 1.7, l: Math.min(o, c) - noise(i + 80) * 1.7 }; };
+      const C = [...Array(M).keys()].map(candle), at_ = i => C[((i % M) + M) % M];
+      const least = (i, n) => { let v = 1e9; for (let k = 0; k < n; k++) v = Math.min(v, at_(i - k).l); return v; };
+      const most = (i, n) => { let v = -1e9; for (let k = 1; k <= n; k++) v = Math.max(v, at_(i - k).h); return v; };
+      const plan = [];
+      let stop = null;
+      for (let i = 0; i < M * 2; i++) {                        // twice round, so the loop joins up
+        const now = { stop: null, buy: false, out: false };
+        if (stop !== null) {
+          if (at_(i).l <= stop) { now.out = true; now.stop = stop; stop = null; }
+          else { stop = Math.max(stop, least(i - 1, 6)); now.stop = stop; }
+        } else if (at_(i).c > most(i, 12)) { stop = least(i, 5); now.buy = true; now.stop = stop; }
+        plan[i % M] = now;
+      }
+      const s = svg('0 0 640 600', `
+        <g>${[...Array(V)].map(() => `<g class="bar"><rect class="vol" width="11" fill="#3a3a3a"/><rect class="wick" x="4.5" width="2"/><rect class="body" width="11"/><rect class="stop" x="-3" width="${DX + .6}" height="5" fill="${ORANGE}"/></g>`).join('')}</g>
+        <line class="now" x2="672" stroke="${WHITE}" stroke-width="2" stroke-dasharray="3 7"/><circle class="tip" r="7" fill="${WHITE}"/>
+        ${[0, 1, 2, 3].map(() => `<g class="mark"><path/><text text-anchor="middle" font-size="26" fill="${WHITE}"></text></g>`).join('')}
+        <text class="state" x="0" y="44" font-size="34" fill="${WHITE}"></text>
+        <text class="lab" font-size="26" text-anchor="end" fill="${ORANGE}">stop loss</text>`);
+      root.append(s);
+      const bars = $$('.bar', s).map(g => ({ g, vol: $('.vol', g), wick: $('.wick', g), body: $('.body', g), stop: $('.stop', g) }));
+      const marks = $$('.mark', s).map(g => ({ g, path: $('path', g), text: $('text', g) }));
+      const now = $('.now', s), tip = $('.tip', s), state = $('.state', s), lab = $('.lab', s);
+      let lo = null, hi = null;
+      const box = (r, y1, y2) => { r.setAttribute('y', Math.min(y1, y2).toFixed(1)); r.setAttribute('height', Math.max(2, Math.abs(y2 - y1)).toFixed(1)); };
+      return t => {
+        const f = t * 2.4 + 20, base = Math.floor(f), part = f - base, live = base + V - 1;
+        let a = 1e9, b = -1e9;
+        for (let k = 0; k < V; k++) { const c = at_(base + k); a = Math.min(a, c.l); b = Math.max(b, c.h); }
+        lo = lo === null ? a : lo + (a - lo) * .06; hi = hi === null ? b : hi + (b - hi) * .06;
+        const Y = v => TOP + (hi - v) / (hi - lo) * (BOT - TOP);
+        let used = 0, tipY = 0, tipX = 0;
+        bars.forEach((r, k) => {
+          const i = base + k, c = at_(i), p = plan[((i % M) + M) % M], forming = i === live, x = (k - part) * DX;
+          const close = forming ? lerp(c.o, c.c, part) + Math.sin(t * 9) * .25 * (1 - part) : c.c, up = close >= c.o;
+          at(r.g, x, 0);
+          r.g.style.opacity = k === 0 ? 1 - part : 1;
+          const tone = up ? YELLOW : WHITE;
+          r.body.setAttribute('fill', tone); r.wick.setAttribute('fill', tone);
+          box(r.body, Y(c.o), Y(close));
+          box(r.wick, Y(forming ? Math.max(c.o, close) : c.h), Y(forming ? Math.min(c.o, close) : c.l));
+          const vol = (18 + noise(i + 11) * 62) * (forming ? part : 1);
+          box(r.vol, 590 - vol, 590);
+          r.stop.style.display = p.stop !== null && !forming ? '' : 'none';
+          if (p.stop !== null) r.stop.setAttribute('y', (Y(p.stop) - 2.5).toFixed(1));
+          if ((p.buy || p.out) && !forming && used < marks.length) {
+            const m = marks[used++], y = Y(p.buy ? c.l : c.h);
+            m.g.style.display = ''; m.g.style.opacity = clamp(k / 2);
+            at(m.g, x + 5.5, p.buy ? Math.max(y, Y(p.stop)) + 14 : y - 14);
+            m.path.setAttribute('d', p.buy ? 'M0 0l13 20h-26z' : 'M0 0l13-20h-26z');
+            m.path.setAttribute('fill', p.buy ? YELLOW : ORANGE);
+            m.text.textContent = p.buy ? 'Buy' : 'Out';
+            m.text.setAttribute('y', p.buy ? 48 : -29);
+          }
+          if (forming) { tipX = x + 5.5; tipY = Y(close); }
+        });
+        for (let k = used; k < marks.length; k++) marks[k].g.style.display = 'none';
+        tip.setAttribute('cx', tipX + 14); tip.setAttribute('cy', tipY);
+        now.setAttribute('x1', tipX + 14); now.setAttribute('y1', tipY); now.setAttribute('y2', tipY);
+        const last = plan[((live - 1) % M + M) % M], inside = last.stop !== null && !last.out;
+        const says = inside ? 'In a trade' : 'Waiting for a setup';
+        if (state.textContent !== says) state.textContent = says;
+        const fresh = [1, 2, 3, 4, 5, 6, 7].some(k => plan[((live - k) % M + M) % M].buy);   // leave room for the Buy marker
+        lab.style.opacity = inside && !fresh ? 1 : 0;
+        if (inside) { lab.setAttribute('x', 640); lab.setAttribute('y', Math.min(496, Y(last.stop) + 32).toFixed(1)); }
+      };
+    },
+
+    /* One raw clip, rendered in all 22 styles. Every tile plays the same person. */
+    reels(root) {
+      const r = (x, y, w, h, c, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" ${more}/>`;
+      const who = (c, more = '') => `<use href="#reel-who" fill="${c}" ${more}/>`;
+      const small = (c, x = 20, y = 62, z = .6) => `<g transform="translate(${x} ${y}) scale(${z})">${who(c)}</g>`;
+      const word = (w, x, y, z, c, more = '') => `<text x="${x}" y="${y}" font-size="${z}" fill="${c}" text-anchor="middle" style="font-weight:900;font-stretch:62%" ${more}>${w}</text>`;
+      const lines = (x, y, ws, c, h = 6, gap = 11) => ws.map((w, i) => r(x, y + i * gap, w, h, c)).join('');
+      const chart = c => [0, 1, 2, 3, 4, 5, 6].map(i => r(15 + i * 10, 40 - [4, 12, 8, 18, 14, 24, 28][i], 5, 14, i % 3 === 1 ? '#e2443f' : c)).join('');
+      const styles = [                                       // the real 22, in miniature
+        ['#0b0b0b', word('YES', 49, 70, 68, '#dd1c2e') + who('#cfa587')],
+        ['#f4ece6', `<g transform="translate(12 -10)">${who('#dccfca')}</g>` + who('#cd8b92')],
+        ['#ffffff', r(12, 14, 74, 10, '#111') + who('#d0601f', 'stroke="#2b1208" stroke-width="5" paint-order="stroke"')],
+        ['#520f18', r(12, 34, 74, 88, '#f5e5a8') + `<svg x="12" y="34" width="74" height="88" viewBox="0 20 98 116">${who('#8a5c32')}</svg><circle cx="12" cy="122" r="10" fill="#d8414a"/><circle cx="26" cy="130" r="8" fill="#f0dcc0"/>`],
+        ['#1b2320', who('#8f6c4f') + lines(6, 54, [22, 16, 20], '#efe3c8') + lines(72, 60, [20, 14], '#efe3c8')],
+        ['#f2ede6', who('#5d1427') + r(22, 52, 54, 11, '#f8b4c5')],
+        ['#0b0b0b', r(0, 22, 98, 98, '#fff') + r(0, 58, 98, 22, '#ffd60a') + `<svg y="22" width="98" height="98" viewBox="0 30 98 98">${who('#4b4b4b')}</svg>`],
+        ['#6c2bd9', who('#c08c69', 'stroke="#b8ff2c" stroke-width="9" paint-order="stroke"') + r(18, 118, 62, 12, '#b8ff2c')],
+        ['#f5f5f3', `<g transform="translate(-26 -44) scale(1.5)">${who('#d3d3d1')}</g><g transform="translate(-14 14) scale(.92)">${who('#d1742c')}</g>` + lines(62, 26, [30, 24, 28], '#111', 8, 13)],
+        ['#efc4c4', `<path d="M0 0l40 30L10 70zM98 20L60 60l38 30zM0 142l50-40 30 40z" fill="#e3adae"/><path d="M40 30l58-10V0H0z" fill="#f8d9d8"/>` + who('#741e2e')],
+        ['#000000', `<g transform="translate(-17 22) scale(.86)">${who('#b98a6c', 'stroke="#e0202f" stroke-width="6" paint-order="stroke"')}</g><g transform="translate(31 22) scale(.86)">${who('#8c664d', 'stroke="#e0202f" stroke-width="6" paint-order="stroke"')}</g>`],
+        ['#0a0a0a', r(0, 34, 98, 78, '#efe6d2') + r(0, 62, 98, 20, '#7b1a2b') + `<svg y="34" width="98" height="78" viewBox="0 36 98 78">${who('#3c3c3c')}</svg>` + r(20, 14, 58, 8, '#fff')],
+        ['#ffffff', who('#2b2b2b') + `<path d="M12 30q6-14 12 0t12 0 12 0 12 0 12 0" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>`],
+        ['#080808', `<g transform="translate(-20 6)">${who('#6e4a34')}</g><g class="strobe">${word('NOW', 70, 74, 44, '#ee1f30')}</g>`],
+        ['#d5202a', `<path d="M98 0v142H30z" fill="#f2e6cf"/>` + who('#e2b28d')],
+        ['#141414', r(8, 10, 82, 52, '#20302a') + chart('#35c27b') + small('#9a8f8c')],
+        ['#000000', r(0, 30, 98, 82, '#14181c') + `<svg y="30" width="98" height="82" viewBox="0 34 98 82">${who('#c99e7d')}</svg><path d="M30 44h38v40H30zM68 44l22-22M30 84L8 104" fill="none" stroke="#8effc1" stroke-width="2" stroke-dasharray="5 4"/>`],
+        ['#000000', r(0, 30, 98, 82, '#1d1a18') + `<svg y="30" width="98" height="82" viewBox="0 34 98 82">${who('#c99e7d')}</svg>` + r(24, 118, 50, 9, '#fff')],
+        ['#0a1233', `<g fill="none" stroke="#4a68d8" stroke-width="2"><circle cx="49" cy="58" r="36"/>${[...Array(12)].map((_, i) => `<path d="M49 58v-36" transform="rotate(${i * 30} 49 58)"/>`).join('')}</g>` + who('#bd9170') + r(20, 10, 20, 4, '#ff9933') + r(40, 10, 20, 4, '#fff') + r(60, 10, 20, 4, '#138808')],
+        ['#171717', r(6, 8, 86, 54, '#2a2a2a') + lines(14, 18, [54, 66, 40], '#e9e9e9', 5, 12) + word('BIG', 49, 98, 46, '#e3202e') + small('#b58e72', 20, 64)],
+        ['#efe5cf', `<path d="M17 58a32 32 0 0 1 64 0" fill="none" stroke="#1a1a1a" stroke-width="5"/><path d="M49 58L70 34" stroke="#c9202c" stroke-width="5"/>` + small('#3a3230', 20, 52) + r(0, 126, 98, 16, '#111')],
+        ['#000000', r(8, 12, 82, 62, '#f4f4f4', 'rx="6"') + lines(16, 24, [48, 60, 34, 52], '#222', 5, 11) + small('#8d8d8d', 27, 78, .45)]
+      ];
+      const W = 98, H = 142, spots = [];
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) if (!(y === 1 && (x === 2 || x === 3))) spots.push([6 + x * 106, 4 + y * 150]);
+      const mid = [271, 225];
+      const order = spots.map((p, i) => [i, Math.hypot(p[0] + W / 2 - mid[0] - 49, p[1] + H / 2 - mid[1])]).sort((a, b) => a[1] - b[1]).map(p => p[0]);
+      const s = svg('0 0 640 600', `
+        <defs><g id="reel-who"><g class="nod"><ellipse cx="49" cy="66" rx="16" ry="20"/><path d="M4 150c0-36 16-46 34-49V86h22v15c18 3 34 13 34 49z"/></g></g></defs>
+        ${spots.map(p => `<rect x="${p[0] + 2}" y="${p[1] + 2}" width="${W - 4}" height="${H - 4}" fill="none" stroke="${INK}" stroke-width="3" opacity=".3"/>`).join('')}
+        <g class="raw"><svg x="218" y="154" width="204" height="142" viewBox="0 0 204 142">${r(0, 0, 204, 142, '#7f8a8e')}${r(0, 0, 60, 142, '#717c80')}<g transform="translate(43 -14) scale(1.12)">${who('#c79f83')}</g>${r(0, 108, 204, 34, INK)}<text x="102" y="133" text-anchor="middle" font-size="26" fill="${YELLOW}">raw clip</text></svg></g>
+        ${styles.map((d, i) => `<g class="tile"><svg x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${r(0, 0, W, H, d[0])}${d[1]}</svg><rect x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" fill="none" stroke="${INK}" stroke-width="2"/></g>`).join('')}`);
+      root.append(s);
+      const nod = $('.nod', s), tiles = $$('.tile', s), strobe = $('.strobe', s);
+      return t => {
+        const u = t % 14;
+        nod.setAttribute('transform', `translate(${(Math.sin(t * 2) * 2).toFixed(2)} ${(Math.sin(t * 4.6) * 2.4).toFixed(2)})`);
+        strobe.style.opacity = Math.floor(t * 7) % 4 === 1 ? .15 : 1;
+        order.forEach((spot, n) => {
+          const from = .5 + n * .2, a = out(span(u, from, from + .55)), z = a * (1 - ease(span(u, 12.9 + n * .02, 13.4 + n * .02)));
+          const p = spots[spot];
+          at(tiles[n], lerp(320, p[0] + W / 2, a), lerp(225, p[1] + H / 2, a), `scale(${z.toFixed(3)})`);
+          tiles[n].style.display = z > .002 ? '' : 'none';
+        });
+      };
+    },
+
     /* A jet crosses. The message lands 60 s early, the sound lands late. */
     fly(root) {
       const DEEP = '#d63c00';
@@ -472,13 +607,50 @@
   };
 
   const live = $$('[data-scene]').map((el, i) => ({ el, run: scenes[el.dataset.scene](el), on: false, t: i * .7 + 1 }));
-  live.forEach(s => s.run(moving ? s.t : 3.4));
+  live.forEach(s => s.run(moving ? s.t : s.el.dataset.scene === 'reels' ? 9 : 3.4));
   const watch = new IntersectionObserver(es => es.forEach(e => { live.find(s => s.el === e.target).on = e.isIntersecting; }));
   live.forEach(s => watch.observe(s.el));
 
+  /* ---------- Scale: one square splits into exactly as many as there are ---------- */
+  const streamDay = Math.floor((Date.now() - Date.parse('2026-12-01T00:00:00+05:30')) / 864e5) + 1;
+  const many = $$('.many').map(el => ({ el, n: +el.dataset.n, done: el.id === 'days' ? clamp(streamDay, 0, 365) : +el.dataset.n, canvas: $('canvas', el), was: -1 }));
+
+  function sizeMany() {
+    many.forEach(m => {
+      const w = m.canvas.clientWidth, h = m.canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+      m.canvas.width = Math.round(w * dpr); m.canvas.height = Math.round(h * dpr);
+      m.ctx = m.canvas.getContext('2d'); m.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      m.cell = 0;
+      for (let rows = 1; rows < 40; rows++) {
+        const cols = Math.ceil(m.n / rows), cell = Math.min(w / cols, h / rows);
+        if (cell > m.cell) Object.assign(m, { cell, cols, rows });
+      }
+      m.w = w; m.h = h; m.top = (h - m.rows * m.cell) / 2; m.was = -1;
+    });
+  }
+  function frameMany() {
+    many.forEach(m => {
+      const r = m.el.getBoundingClientRect();
+      if (moving && (r.bottom < 0 || r.top > innerHeight)) return;
+      const p = moving ? span(innerHeight * .96 - r.top, 0, innerHeight * .5) : 1;
+      if (p === m.was) return;
+      m.was = p;
+      const c = m.ctx, start = Math.min(m.h, m.w);
+      c.clearRect(0, 0, m.w, m.h);
+      c.fillStyle = c.strokeStyle = INK;
+      for (let i = m.n - 1; i >= 0; i--) {
+        const e = ease(span(p, i / m.n * .5, i / m.n * .5 + .5));
+        const size = lerp(start, m.cell, ease(span(p, 0, .5))) * .88;
+        const x = (i % m.cols) * m.cell * e, y = lerp((m.h - size) / 2, m.top + Math.floor(i / m.cols) * m.cell, e);
+        if (i < m.done) c.fillRect(x, y, size, size);
+        else if (e > 0) { c.lineWidth = 1.5; c.globalAlpha = .55 * e; c.strokeRect(x + .75, y + .75, size - 1.5, size - 1.5); c.globalAlpha = 1; }
+      }
+    });
+  }
+
   /* ---------- Layout ---------- */
   const panels = $$('.panel'), titles = panels.map(p => $('h3', p));
-  const tones = $$('[data-on]'), head = $('.head');
+  const tones = $$('main [data-on]').map(el => ({ el, bg: el === stage ? 'transparent' : getComputedStyle(el).backgroundColor })), head = $('.head');
   let lastWidth = 0;
 
   function layout() {
@@ -502,6 +674,8 @@
     });
     panels.forEach(p => p.style.setProperty('--stick', Math.min(0, innerHeight - p.offsetHeight) + 'px'));
     if (moving) resizeStage();
+    sizeMany();
+    if (!moving) frameMany();
   }
 
   function frameWords() {
@@ -522,9 +696,11 @@
     });
   }
   function frameHead() {
-    let on = 'light';
-    for (const s of tones) { const r = s.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) on = s.dataset.on; }
+    // The menu takes the colour of whatever section is under it, so headings never run through it.
+    let on = 'light', bg = 'transparent';
+    for (const s of tones) { const r = s.el.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) { on = s.el.dataset.on; bg = s.bg; } }
     if (head.dataset.on !== on) head.dataset.on = on;
+    if (head.dataset.bg !== bg) { head.dataset.bg = bg; head.style.backgroundColor = bg; }
   }
   const seen = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
 
@@ -538,13 +714,15 @@
     }
     if (seen(mail.el)) mail.frame(t, dt);
     live.forEach(s => { if (s.on) { s.t += dt; s.run(s.t); } });
-    frameTitles(); frameWords(); frameHead();
+    frameTitles(); frameWords(); frameMany(); frameHead();
     requestAnimationFrame(tick);
   }
 
   /* ---------- Small things ---------- */
-  const day = Math.floor((Date.now() - Date.parse('2026-12-01T00:00:00+05:30')) / 864e5) + 1;
-  if (day >= 1 && day <= 365) $('#day').textContent = `Day ${day} of 365`;
+  if (streamDay >= 1 && streamDay <= 365) {
+    $('#day').textContent = `Day ${streamDay} of 365`;
+    $('#days p').textContent = `of one live stream, day ${streamDay} so far`;
+  }
 
   const copy = $('#copy');
   copy.addEventListener('click', async () => {
@@ -567,7 +745,7 @@
       requestAnimationFrame(tick);
     } else {
       frameHead();
-      addEventListener('scroll', frameHead, { passive: true });
+      addEventListener('scroll', () => { frameHead(); frameMany(); }, { passive: true });
     }
     document.fonts.addEventListener?.('loadingdone', layout);
     // Phones fire resize when the address bar hides: only refit when the width changes.
