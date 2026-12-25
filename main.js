@@ -88,29 +88,45 @@
   skill.textContent = '';
   words.forEach((w, i) => { if (i) skill.append(' '); skill.append(w); });
 
-  /* ---------- Swarm: one square becomes 2,048, which build things ---------- */
+  /* ---------- Swarm: 2,048 squares are one human head, then a machine, then everything it builds ---------- */
   const stage = $('.stage'), heroBox = $('.hero'), caps = $$('.cap');
   const canvas = $('#swarm'), ctx = canvas.getContext('2d');
-  const BITS = 11, N = 1 << BITS;
+  const N = 2048;
   const px = new Float32Array(N), py = new Float32Array(N), ps = new Float32Array(N), pace = new Float32Array(N);
   for (let i = 0; i < N; i++) pace[i] = 4.5 + Math.random() * 6;
-  let W = 0, H = 0, tall = false, rank = null, blocks = [];
+  let W = 0, H = 0, tall = false, rank = null, grid = null;
   const BEATS = [[1.05, 1.85], [1.85, 3], [3, 3.9], [3.9, 4.8], [4.8, 5.7], [5.7, 6.6], [6.6, 7.5], [7.5, 99]];
-
-  function blockAt(i, level) {
-    let a = 0, b = 0;
-    for (let k = 0; k < level; k++) {
-      const bit = (i >> (BITS - 1 - k)) & 1;
-      if (k % 2 === 0) a = a * 2 + bit; else b = b * 2 + bit;
-    }
-    const na = 1 << Math.ceil(level / 2), nb = 1 << (level >> 1);
-    const x = a - (na - 1) / 2, y = b - (nb - 1) / 2;
-    return tall ? [y, x] : [x, y];
-  }
 
   const S = 480;
   const CROWD = [0, 1, 2, 3].flatMap(r => [...Array(5 - r % 2)].map((_, i) => [48 + (r % 2) * 48 + i * 96, 6 + r * 120]));
+  const SKULL = { x: 226, y: 160, rx: 158, ry: 122 };
   const shapes = [
+    c => { // a human head from the side, with the brain showing
+      const cut = () => { c.globalCompositeOperation = 'destination-out'; }, ink = () => { c.globalCompositeOperation = 'source-over'; };
+      c.beginPath(); c.moveTo(138, 480);
+      c.bezierCurveTo(142, 420, 128, 384, 96, 342); c.bezierCurveTo(56, 292, 42, 236, 48, 180);
+      c.bezierCurveTo(58, 74, 140, 6, 236, 6); c.bezierCurveTo(338, 6, 404, 70, 408, 156);
+      c.bezierCurveTo(409, 178, 398, 192, 404, 210); c.lineTo(450, 270);
+      c.bezierCurveTo(458, 288, 440, 296, 412, 296); c.lineTo(414, 304);
+      c.bezierCurveTo(436, 310, 440, 326, 400, 331); c.bezierCurveTo(440, 338, 434, 358, 398, 362);
+      c.bezierCurveTo(424, 372, 434, 404, 414, 424); c.bezierCurveTo(388, 446, 338, 426, 304, 404);
+      c.bezierCurveTo(290, 424, 288, 452, 292, 480); c.fill();
+      cut(); c.beginPath(); c.ellipse(SKULL.x, SKULL.y, SKULL.rx, SKULL.ry, 0, 0, 7); c.fill();
+      ink();
+      for (const [x, y, r] of [[112, 170, 34], [134, 122, 38], [184, 90, 40], [238, 82, 40], [292, 98, 40], [332, 140, 36], [336, 180, 26], [290, 196, 40], [236, 200, 44], [176, 206, 40], [226, 148, 70]]) {
+        c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+      }
+      cut(); c.lineWidth = 11; c.lineCap = c.lineJoin = 'round';
+      const fold = d => c.stroke(new Path2D(d));
+      fold('M364 168C326 150 300 182 262 170S206 190 168 176');
+      fold('M214 44C196 74 226 92 208 122S224 146 212 160');
+      fold('M272 46C262 70 288 84 276 108S298 128 288 144');
+      fold('M150 88C162 108 140 122 154 142S138 160 144 176');
+      fold('M250 248C242 226 262 218 254 198');
+      fold('M196 252C204 232 186 222 196 204');
+      fold('M334 104C322 116 338 130 326 146');
+      ink();
+    },
     c => { // candles
       for (const [x, y, h] of [[8, 316, 104], [108, 232, 128], [208, 266, 84], [308, 128, 150], [408, 48, 168]]) {
         c.fillRect(x, y, 64, h); c.fillRect(x + 24, y - 38, 16, h + 76);
@@ -170,6 +186,8 @@
   ];
   let targets = [];
 
+  const blend = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.substr(i, 2), 16), parseInt(b.substr(i, 2), 16), t)).toString(16).padStart(2, '0')).join('');
+
   function sample(draw) {
     const o = document.createElement('canvas');
     o.width = o.height = S;
@@ -194,15 +212,13 @@
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     tall = H > W;
-    blocks = [...Array(BITS + 1).keys()].map(level => {
-      const xy = new Float32Array(N * 2);
-      for (let i = 0; i < N; i++) { const b = blockAt(i, level); xy[i * 2] = b[0]; xy[i * 2 + 1] = b[1]; }
-      return xy;
-    });
-    const at = [...Array(N).keys()].map(i => [i, ...blockAt(i, BITS)]);
-    at.sort((p, q) => p[1] - q[1] || p[2] - q[2]);
+    const cols = tall ? 32 : 64, rows = N / cols;
+    grid = new Float32Array(N * 2);
     rank = new Uint16Array(N);
-    at.forEach((p, r) => { rank[p[0]] = r; });
+    for (let i = 0; i < N; i++) {                           // column by column, the order the shapes are sorted in
+      grid[i * 2] = Math.floor(i / rows) - (cols - 1) / 2; grid[i * 2 + 1] = i % rows - (rows - 1) / 2;
+      rank[i] = i;
+    }
   }
 
   let shown = -1;
@@ -229,23 +245,34 @@
 
     const cx = W / 2, cy = H * .42;
     const cols = tall ? 32 : 64, rows = tall ? 64 : 32;
-    const cell = Math.min(W * .94 / cols, H * .66 / rows), first = Math.min(W, H) * .24;
+    const cell = Math.min(W * .94 / cols, H * .66 / rows);
+    if (p < 3) {
+      const human = targets[0], m = human.pts.length, box = Math.min(W * .9, H * .7);
+      const born = out(span(p, 1.02, 1.36)), burst = span(p, 1.8, 2.6), k = 1 - Math.exp(-dt * 13);
+      for (const brain of [false, true]) {
+        ctx.fillStyle = brain ? blend(ORANGE, YELLOW, span(burst, .35, .9)) : YELLOW;
+        ctx.beginPath();
+        for (let i = 0; i < N; i++) {
+          const q = human.pts[Math.floor(rank[i] * m / N)];
+          if (q.brain !== brain) continue;
+          const f = ease(span(burst, (1 - q.far) * .5, (1 - q.far) * .5 + .5));      // the face goes first, the brain last
+          const gx = grid[i * 2] * cell, gy = grid[i * 2 + 1] * cell;
+          const think = brain ? .74 + .26 * Math.sin(t * 4 - q.far * 16) : 1;
+          const pulse = .72 + .28 * Math.sin(t * 3.2 - Math.hypot(gx, gy) / cell * .42);
+          const size = lerp(human.d * box * .86 * born * think, cell * .9 * pulse, f);
+          px[i] += (cx + lerp(q[0] * box * born, gx, f) - px[i]) * k;
+          py[i] += (cy + lerp(q[1] * box * born, gy, f) - py[i]) * k;
+          ps[i] += (size - ps[i]) * k;
+          ctx.rect(px[i] - ps[i] / 2, py[i] - ps[i] / 2, ps[i], ps[i]);
+        }
+        ctx.fill();
+      }
+      return;
+    }
     ctx.fillStyle = YELLOW;
     ctx.beginPath();
-    if (p < 3) {
-      const born = out(span(p, 1.02, 1.3));
-      const level = span(p, 1.4, 2.75) * BITS, a = Math.min(BITS, Math.floor(level)), b = Math.min(BITS, a + 1), f = ease(level - a);
-      const ca = first * Math.pow(cell / first, a / BITS), cb = first * Math.pow(cell / first, b / BITS);
-      const size = lerp(ca, cb, f) * .86 * born, k = 1 - Math.exp(-dt * 16);
-      const A = blocks[a], B = blocks[b];
-      for (let i = 0; i < N; i++) {
-        px[i] += (cx + lerp(A[i * 2] * ca, B[i * 2] * cb, f) - px[i]) * k;
-        py[i] += (cy + lerp(A[i * 2 + 1] * ca, B[i * 2 + 1] * cb, f) - py[i]) * k;
-        ps[i] += (size - ps[i]) * k;
-        ctx.rect(px[i] - ps[i] / 2, py[i] - ps[i] / 2, ps[i], ps[i]);
-      }
-    } else {
-      const shape = targets[clamp(beat - 2, 0, targets.length - 1)];
+    {
+      const shape = targets[clamp(beat - 1, 1, targets.length - 1)];
       const box = Math.min(W * .9, H * .7), size = shape.d * box * .86, m = shape.pts.length;
       const sway = Math.sin(t * 1.1) * box * .012, rect = canvas.getBoundingClientRect();
       const mx = pointer.x - rect.left, my = pointer.y - rect.top, R = box * .17;
@@ -806,6 +833,11 @@
     lastWidth = innerWidth;
     if (moving) {
       targets = shapes.map(sample);
+      targets[0].pts.forEach(q => {
+        const x = (q[0] + .5) * S - SKULL.x, y = (q[1] + .5) * S - SKULL.y;
+        q.brain = Math.hypot(x / SKULL.rx, y / SKULL.ry) < .97;
+        q.far = clamp(Math.hypot(x, y) / 380);
+      });
       targets[targets.length - 1].pts.forEach(q => {        // everyone in the crowd jumps in their own time
         const x = (q[0] + .5) * S, y = (q[1] + .5) * S;
         q[2] = CROWD.findIndex(([a, b]) => Math.abs(x - a) < 48 && y >= b - 6 && y < b + 114) * 2.4;

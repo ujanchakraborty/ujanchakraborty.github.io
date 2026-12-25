@@ -174,9 +174,9 @@ a.row b { text-decoration: underline; text-underline-offset: 5px; text-decoratio
 .creed h2 { position: relative; font-size: clamp(66px, 15.4vw, 270px); }
 .creed h2 span { display: inline-block; white-space: nowrap; }
 .creed canvas { position: absolute; left: 0; width: 100%; pointer-events: none; }
-.beliefs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(40px, 5vw, 90px) 5vw; margin-top: clamp(64px, 9vw, 150px); }
+.beliefs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 5vw; align-items: start; margin-top: clamp(64px, 9vw, 150px); }
 .beliefs h3 { font-size: clamp(40px, 5vw, 86px); text-wrap: balance; padding-bottom: .1em; }
-.beliefs p { margin-top: .8em; max-width: 27em; font-size: clamp(20px, 1.75vw, 28px); line-height: 1.38; font-weight: 500; text-wrap: pretty; }
+.beliefs p { max-width: 27em; font-size: clamp(20px, 1.75vw, 28px); line-height: 1.38; font-weight: 500; text-wrap: pretty; }
 
 /* End */
 .end {
@@ -184,7 +184,7 @@ a.row b { text-decoration: underline; text-underline-offset: 5px; text-decoratio
   padding: calc(var(--head) + 40px) var(--gutter) 24px;
   display: flex; flex-direction: column; justify-content: space-between; gap: 48px;
 }
-.end h2 { font-size: clamp(64px, 13.4vw, 230px); }
+.end h2 { font-size: clamp(min(64px, 16.4vw), 13.4vw, 230px); }
 .mail { display: block; min-height: 44px; text-decoration: none; font-weight: 900; font-size: 6.4vw; }
 .mail .word { line-height: 1.15; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 32px; border-top: 2px solid var(--ink); padding-top: 12px; font-size: 16px; font-weight: 600; }
