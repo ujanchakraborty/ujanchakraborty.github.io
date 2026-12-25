@@ -274,7 +274,7 @@
   const at = (el, x, y, more = '') => el.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) ${more}`);
 
   const scenes = {
-    /* The bot at work: it buys a breakout, trails a stop loss under it, and gets out when the stop is hit. */
+    /* The algo at work: it buys a breakout, trails a stop loss under it, and gets out when the stop is hit. */
     trade(root) {
       const M = 160, V = 36, DX = 16.4, TOP = 96, BOT = 470, TAU = 2 * Math.PI / M;
       const noise = i => { const x = Math.sin((((i % M) + M) % M) * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
@@ -331,7 +331,7 @@
             at(m.g, x + 5.5, p.buy ? Math.max(y, Y(p.stop)) + 14 : y - 14);
             m.path.setAttribute('d', p.buy ? 'M0 0l13 20h-26z' : 'M0 0l13-20h-26z');
             m.path.setAttribute('fill', p.buy ? YELLOW : ORANGE);
-            m.text.textContent = p.buy ? 'Buy' : 'Out';
+            m.text.textContent = p.buy ? 'Long' : 'Exit';
             m.text.setAttribute('y', p.buy ? 48 : -29);
           }
           if (forming) { tipX = x + 5.5; tipY = Y(close); }
@@ -340,9 +340,9 @@
         tip.setAttribute('cx', tipX + 14); tip.setAttribute('cy', tipY);
         now.setAttribute('x1', tipX + 14); now.setAttribute('y1', tipY); now.setAttribute('y2', tipY);
         const last = plan[((live - 1) % M + M) % M], inside = last.stop !== null && !last.out;
-        const says = inside ? 'In a trade' : 'Waiting for a setup';
+        const says = inside ? 'Position open' : 'Scanning for a setup';
         if (state.textContent !== says) state.textContent = says;
-        const fresh = [1, 2, 3, 4, 5, 6, 7].some(k => plan[((live - k) % M + M) % M].buy);   // leave room for the Buy marker
+        const fresh = [1, 2, 3, 4, 5, 6, 7].some(k => plan[((live - k) % M + M) % M].buy);   // leave room for the Long marker
         lab.style.opacity = inside && !fresh ? 1 : 0;
         if (inside) { lab.setAttribute('x', 640); lab.setAttribute('y', Math.min(496, Y(last.stop) + 32).toFixed(1)); }
       };

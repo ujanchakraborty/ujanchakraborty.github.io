@@ -125,6 +125,7 @@ h1, h2, h3, .cap, .row-name {
 .scene > svg { width: 100%; height: 100%; max-height: calc(100svh - var(--head) - 60px); overflow: visible; }
 .scene text { font-family: Archivo, Arial, sans-serif; font-weight: 800; }
 .trade { background: var(--ink); color: var(--white); }
+.trade h3 { padding-bottom: .1em; }                /* room for the y, p and g */
 .reels { background: var(--yellow); }
 .fly { background: var(--orange); }
 .min { background: var(--white); }
