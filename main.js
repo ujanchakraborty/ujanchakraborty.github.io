@@ -109,6 +109,7 @@
   }
 
   const S = 480;
+  const CROWD = [0, 1, 2, 3].flatMap(r => [...Array(5 - r % 2)].map((_, i) => [48 + (r % 2) * 48 + i * 96, 6 + r * 120]));
   const shapes = [
     c => { // candles
       for (const [x, y, h] of [[8, 316, 104], [108, 232, 128], [208, 266, 84], [308, 128, 150], [408, 48, 168]]) {
@@ -160,12 +161,11 @@
       c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 74); c.lineTo(18, 57); c.lineTo(31, 86); c.lineTo(45, 80); c.lineTo(32, 52); c.lineTo(56, 52); c.fill();
       c.restore();
     },
-    c => { // 365
-      c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '900 278px Archivo, Impact, sans-serif';
-      const w = c.measureText('365').width;
-      c.translate(240, 240); c.scale(470 / w, 1.35);
-      c.fillText('365', 0, 14);
+    c => { // an audience
+      for (const [x, y] of CROWD) {
+        c.beginPath(); c.arc(x, y + 27, 25, 0, 7); c.fill();
+        c.beginPath(); c.roundRect(x - 41, y + 60, 82, 46, [34, 34, 0, 0]); c.fill();
+      }
     }
   ];
   let targets = [];
@@ -251,7 +251,7 @@
       const mx = pointer.x - rect.left, my = pointer.y - rect.top, R = box * .17;
       for (let i = 0; i < N; i++) {
         const q = shape.pts[Math.floor(rank[i] * m / N)];
-        let tx = cx + q[0] * box, ty = cy + q[1] * box + sway;
+        let tx = cx + q[0] * box, ty = cy + q[1] * box + (q[2] === undefined ? sway : Math.abs(Math.sin(t * 2.6 + q[2])) * box * -.022);
         const dx = tx - mx, dy = ty - my, d = Math.hypot(dx, dy);
         if (d < R && d > 0) { const push = (R - d) * .9 / d; tx += dx * push; ty += dy * push; }
         const k = 1 - Math.exp(-dt * pace[i]);
@@ -612,19 +612,26 @@
   live.forEach(s => watch.observe(s.el));
 
   /* ---------- Scale: one square splits into exactly as many as there are ---------- */
-  const streamDay = Math.floor((Date.now() - Date.parse('2026-12-01T00:00:00+05:30')) / 864e5) + 1;
-  const many = $$('.many').map(el => ({ el, n: +el.dataset.n, done: el.id === 'days' ? clamp(streamDay, 0, 365) : +el.dataset.n, canvas: $('canvas', el), was: -1 }));
+  const many = $$('.many').map(el => ({ el, n: +el.dataset.n, canvas: $('canvas', el), was: -1 }));
 
   function sizeMany() {
     many.forEach(m => {
-      const w = m.canvas.clientWidth, h = m.canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
-      m.canvas.width = Math.round(w * dpr); m.canvas.height = Math.round(h * dpr);
-      m.ctx = m.canvas.getContext('2d'); m.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      m.canvas.style.height = '';
+      const w = m.canvas.clientWidth, dpr = Math.min(devicePixelRatio || 1, 2);
+      let h = m.canvas.clientHeight;
       m.cell = 0;
-      for (let rows = 1; rows < 40; rows++) {
+      for (let rows = 1; rows < 400; rows++) {
         const cols = Math.ceil(m.n / rows), cell = Math.min(w / cols, h / rows);
         if (cell > m.cell) Object.assign(m, { cell, cols, rows });
       }
+      m.side = m.cell * .88;
+      if (m.n > 1000) {                                     // tiny squares: whole pixels, so they stay sharp
+        m.cell = Math.floor(m.cell * dpr) / dpr; m.side = m.cell - 1;
+        m.cols = Math.floor(w / m.cell); m.rows = Math.ceil(m.n / m.cols);
+        h = m.rows * m.cell; m.canvas.style.height = h + 'px';
+      }
+      m.canvas.width = Math.round(w * dpr); m.canvas.height = Math.round(h * dpr);
+      m.ctx = m.canvas.getContext('2d'); m.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       m.w = w; m.h = h; m.top = (h - m.rows * m.cell) / 2; m.was = -1;
     });
   }
@@ -635,17 +642,79 @@
       const p = moving ? span(innerHeight * .96 - r.top, 0, innerHeight * .5) : 1;
       if (p === m.was) return;
       m.was = p;
-      const c = m.ctx, start = Math.min(m.h, m.w);
+      const c = m.ctx, start = Math.min(m.h, m.w) * (m.n > 1000 ? .22 : 1);
       c.clearRect(0, 0, m.w, m.h);
-      c.fillStyle = c.strokeStyle = INK;
+      c.fillStyle = INK;
+      const size = lerp(start * .88, m.side, ease(span(p, 0, .5)));
       for (let i = m.n - 1; i >= 0; i--) {
         const e = ease(span(p, i / m.n * .5, i / m.n * .5 + .5));
-        const size = lerp(start, m.cell, ease(span(p, 0, .5))) * .88;
+        if (e === 0 && i > 0) continue;                     // still hidden under the first square
         const x = (i % m.cols) * m.cell * e, y = lerp((m.h - size) / 2, m.top + Math.floor(i / m.cols) * m.cell, e);
-        if (i < m.done) c.fillRect(x, y, size, size);
-        else if (e > 0) { c.lineWidth = 1.5; c.globalAlpha = .55 * e; c.strokeRect(x + .75, y + .75, size - 1.5, size - 1.5); c.globalAlpha = 1; }
+        c.fillRect(x, y, size, size);
       }
     });
+  }
+
+  /* ---------- "Everything is temporary.": the line comes apart, square by square, as you scroll on ---------- */
+  const creed = $('#creed'), dust = { tiles: [], was: -1 };
+  if (moving) {
+    creed.innerHTML = creed.textContent.trim().split(/\s+/).map(w => `<span>${w}</span>`).join(' ');
+    dust.canvas = document.createElement('canvas');
+    dust.canvas.setAttribute('aria-hidden', 'true');
+    creed.append(dust.canvas);
+  }
+  function sizeDust() {
+    const w = creed.clientWidth, h = creed.clientHeight, fs = parseFloat(getComputedStyle(creed).fontSize);
+    const dpr = Math.min(devicePixelRatio || 1, 2), pad = Math.round(fs * 1.2), tile = Math.max(6, Math.round(fs / 15));
+    Object.assign(dust, { w, h, pad, tile, was: -1, tiles: [] });
+    dust.canvas.style.height = h + pad * 2 + 'px'; dust.canvas.style.top = -pad + 'px';
+    dust.canvas.width = Math.round(w * dpr); dust.canvas.height = Math.round((h + pad * 2) * dpr);
+    dust.ctx = dust.canvas.getContext('2d'); dust.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // A rough copy of the letters says which tiles hold ink.
+    const o = document.createElement('canvas'); o.width = w; o.height = h + pad;
+    const c = o.getContext('2d', { willReadFrequently: true }), box = creed.getBoundingClientRect();
+    c.font = `900 ${fs}px Archivo, Impact, sans-serif`;
+    $$('span', creed).forEach(s => {
+      const r = s.getBoundingClientRect();
+      c.save(); c.translate(r.left - box.left, r.top - box.top + fs * .764); c.scale(r.width / c.measureText(s.textContent).width, 1);
+      c.fillText(s.textContent, 0, 0); c.restore();
+    });
+    const a = c.getImageData(0, 0, o.width, o.height).data;
+    for (let y = 0; y < h + fs * .25; y += tile) for (let x = 0; x < w; x += tile) {
+      const mx = Math.min(o.width - 1, x + (tile >> 1)), my = Math.min(o.height - 1, y + (tile >> 1));
+      const ink = a[(my * o.width + mx) * 4 + 3] > 128;
+      const go = (x / w * .5 + y / h * .2 + Math.random() * .3) * .62;
+      dust.tiles.push({ x, y, ink, go, dx: (.25 + Math.random()) * fs * .9, dy: -(.1 + Math.random()) * fs * 1.1, r: Math.random() });
+    }
+  }
+  function frameDust() {
+    const top = creed.getBoundingClientRect().top;
+    if (top > innerHeight || top + dust.h + dust.pad < 0) return;
+    const p = span(-top, -innerHeight * .3, dust.h * .75);
+    if (p === dust.was) return;
+    dust.was = p;
+    const c = dust.ctx, s = dust.tile;
+    c.clearRect(0, 0, dust.w, dust.h + dust.pad * 2);
+    if (p === 0) return;
+    c.fillStyle = WHITE;
+    for (const d of dust.tiles) if (p > d.go) c.fillRect(d.x, d.y + dust.pad, s + .5, s + .5);
+    c.fillStyle = INK;
+    for (const d of dust.tiles) {
+      if (!d.ink || p <= d.go) continue;
+      const u = clamp((p - d.go) / .38);
+      if (u === 1) continue;
+      const k = s * (1 - u * u);
+      c.fillRect(d.x + d.dx * u * u + (s - k) / 2, d.y + dust.pad + d.dy * u + Math.sin(u * 5 + d.r * 6) * s * u + (s - k) / 2, k, k);
+    }
+  }
+
+  /* ---------- The last word: a line is drawn under it as it arrives ---------- */
+  const quote = $('#quote');
+  function frameQuote() {
+    const r = quote.getBoundingClientRect();
+    if (r.top > innerHeight) return;
+    const below = quote.closest('section').getBoundingClientRect().bottom - r.bottom;   // finish before the page does
+    quote.style.setProperty('--draw', ease(span(innerHeight - r.bottom, -r.height * .1, Math.min(innerHeight * .3, below * .85))).toFixed(3));
   }
 
   /* ---------- Layout ---------- */
@@ -673,7 +742,7 @@
       h.style.fontSize = Math.min(room / w * 100, innerHeight * (portrait() ? .17 : .36)) + 'px';
     });
     panels.forEach(p => p.style.setProperty('--stick', Math.min(0, innerHeight - p.offsetHeight) + 'px'));
-    if (moving) resizeStage();
+    if (moving) { resizeStage(); sizeDust(); }
     sizeMany();
     if (!moving) frameMany();
   }
@@ -714,16 +783,11 @@
     }
     if (seen(mail.el)) mail.frame(t, dt);
     live.forEach(s => { if (s.on) { s.t += dt; s.run(s.t); } });
-    frameTitles(); frameWords(); frameMany(); frameHead();
+    frameTitles(); frameWords(); frameMany(); frameDust(); frameQuote(); frameHead();
     requestAnimationFrame(tick);
   }
 
   /* ---------- Small things ---------- */
-  if (streamDay >= 1 && streamDay <= 365) {
-    $('#day').textContent = `Day ${streamDay} of 365`;
-    $('#days p').textContent = `of one live stream, day ${streamDay} so far`;
-  }
-
   const copy = $('#copy');
   copy.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(address); copy.textContent = 'Copied'; }
@@ -734,7 +798,7 @@
   async function start() {
     try {
       await Promise.race([
-        Promise.all([document.fonts.load('900 100px Archivo', 'everything365'), document.fonts.ready]),
+        Promise.all([document.fonts.load('900 100px Archivo', 'everything'), document.fonts.ready]),
         new Promise(r => setTimeout(r, 2500))
       ]);
     } catch { /* fall back to system type */ }
@@ -742,6 +806,10 @@
     lastWidth = innerWidth;
     if (moving) {
       targets = shapes.map(sample);
+      targets[targets.length - 1].pts.forEach(q => {        // everyone in the crowd jumps in their own time
+        const x = (q[0] + .5) * S, y = (q[1] + .5) * S;
+        q[2] = CROWD.findIndex(([a, b]) => Math.abs(x - a) < 48 && y >= b - 6 && y < b + 114) * 2.4;
+      });
       requestAnimationFrame(tick);
     } else {
       frameHead();
